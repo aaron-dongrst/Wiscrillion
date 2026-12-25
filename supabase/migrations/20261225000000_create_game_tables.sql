@@ -128,3 +128,29 @@ create table public.submissions (
 create unique index only_one_accepted_answer_per_question
   on public.submissions (play_id, question_id) where status = 'accepted';
 create index submissions_by_play on public.submissions (play_id, question_id);
+
+-- Only the server can use these tables. Two locks keep the browser out.
+
+-- Lock 1: the browser's roles hold no permissions, and the server's role holds
+-- what it needs. Both are spelled out because Supabase's defaults vary by project.
+revoke all on table
+  public.questions, public.accepted_answers, public.aliases,
+  public.plays, public.submissions, public.verdicts
+  from public, anon, authenticated;
+revoke all on sequence
+  public.questions_id_seq, public.accepted_answers_id_seq, public.aliases_id_seq,
+  public.plays_id_seq, public.submissions_id_seq, public.verdicts_id_seq
+  from public, anon, authenticated;
+grant select, insert, update, delete on table
+  public.questions, public.accepted_answers, public.aliases,
+  public.plays, public.submissions, public.verdicts
+  to service_role;
+
+-- Lock 2: row level security with no policies shows those roles nothing, even if
+-- someone grants them access by mistake. The server's role is exempt from it.
+alter table public.questions enable row level security;
+alter table public.accepted_answers enable row level security;
+alter table public.aliases enable row level security;
+alter table public.plays enable row level security;
+alter table public.submissions enable row level security;
+alter table public.verdicts enable row level security;
