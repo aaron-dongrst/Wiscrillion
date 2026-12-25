@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+.vercel
+
+# Real keys live in Vercel's settings, never in the repo
+.env*
+!.env.example

@@ -33,4 +33,12 @@ A daily trivia game about UW–Madison that rewards rare correct answers. Aaron 
 
 ## Commands
 
-The app doesn't exist yet. Step 1 should replace this section with the real commands to install, run and test it.
+Needs Node 22.
+
+- Install: `npm ci`
+- Run locally: `npm run dev`, then open http://localhost:3000
+- Test: `npm test`
+- Lint and type check: `npm run lint` and `npm run typecheck`
+- Production build: `npm run build`
+
+`.env.example` lists the settings the app uses. `/api/health` shows the live version and which settings have a value, never the values.
