@@ -5,7 +5,7 @@ import { migratedSupabase } from "./supabase-emulator";
 type Row = Record<string, unknown>;
 
 /** One migrated database per test file. Each test's data is rolled back. */
-export function useDatabase() {
+export function testDatabase() {
   let db: PGlite;
   let day = 0;
 

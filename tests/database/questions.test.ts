@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { useDatabase } from "./helpers";
+import { testDatabase } from "./helpers";
 
-const { add, change, refused, question } = useDatabase();
+const { add, change, refused, question } = testDatabase();
 
 test("a question saves with its date and position, as a draft until approved", async () => {
   const draft = await add("questions", {

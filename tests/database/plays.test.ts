@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { useDatabase } from "./helpers";
+import { testDatabase } from "./helpers";
 
-const { add, change, refused, question, answer, play, submission } = useDatabase();
+const { add, change, refused, question, answer, play, submission } = testDatabase();
 
 describe("plays", () => {
   test("a play saves the player, the date and when the current question started", async () => {

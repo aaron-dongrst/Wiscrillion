@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { useDatabase } from "./helpers";
+import { testDatabase } from "./helpers";
 
-const { add, change, refused, question, answer } = useDatabase();
+const { add, change, refused, question, answer } = testDatabase();
 
 describe("accepted answers", () => {
   test("an answer saves with its rating, who rated it and a source", async () => {
