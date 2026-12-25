@@ -37,6 +37,7 @@ test("positions run from 1 to 7", async () => {
 
 test("a question is either draft or approved", async () => {
   await refused("status_is_draft_or_approved", () => question({ status: "live" }));
+  await refused("status is required", () => question({ status: null }));
 });
 
 test("a question needs a prompt", async () => {

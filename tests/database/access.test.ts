@@ -37,7 +37,7 @@ const SAMPLE_DATA = `
     select question_id, 'mendotta', true, id from accepted_answers;
 `;
 
-// Supabase projects differ: older ones open every new table to these roles, newer ones to none.
+// Supabase projects differ: older ones open every new table to these roles, newer ones only when asked.
 describe.each([
   { project: "a project that opens new tables automatically", autoGrant: true },
   { project: "a project that does not", autoGrant: false },
@@ -55,11 +55,13 @@ describe.each([
     await db.exec("rollback");
   });
 
-  test("the test covers every table there is", async () => {
-    const { rows } = await db.query<{ tablename: string }>(
-      "select tablename from pg_tables where schemaname = 'public' order by 1",
+  test("the test covers every table and view there is", async () => {
+    const { rows } = await db.query<{ relname: string }>(
+      `select relname from pg_class
+       where relnamespace = 'public'::regnamespace and relkind in ('r', 'p', 'v', 'm', 'f')
+       order by relname collate "C"`,
     );
-    expect(rows.map((row) => row.tablename)).toEqual(Object.keys(TABLES).sort());
+    expect(rows.map((row) => row.relname)).toEqual(Object.keys(TABLES).sort());
   });
 
   test("the server can save, read, change and delete", async () => {
@@ -94,10 +96,10 @@ describe.each([
       }
     });
 
-    test("holds no permission on any table or its ID counter", async () => {
+    test("holds no permission on any table, view or ID counter", async () => {
       const { rows } = await db.query(
         `select relname, privilege from pg_class, unnest($2::text[]) as privilege
-         where relnamespace = 'public'::regnamespace and relkind = 'r'
+         where relnamespace = 'public'::regnamespace and relkind in ('r', 'p', 'v', 'm', 'f')
            and has_table_privilege($1, oid, privilege)
          union all
          select relname, privilege from pg_class, unnest('{usage,select,update}'::text[]) as privilege

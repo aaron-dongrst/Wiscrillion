@@ -41,6 +41,14 @@ describe("accepted answers", () => {
     await refused("answer_belongs_to_a_question", () => answer({ id: 999999 }));
   });
 
+  test("an answer is always marked as from play or not, and as the One in a Krillion or not", async () => {
+    const q = await question();
+    await refused("added_during_play is required", () => answer(q, { added_during_play: null }));
+    await refused("is_one_in_a_krillion is required", () =>
+      answer(q, { is_one_in_a_krillion: null }),
+    );
+  });
+
   test("a question lists each answer once, ignoring case", async () => {
     const q = await question();
     await answer(q, { name: "Bascom Hall" });

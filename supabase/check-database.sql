@@ -1,10 +1,13 @@
 -- Checks the database from step 2. Safe to run any time, as often as you like.
 --
+-- Before the first use, run the whole of
+-- supabase/migrations/20261225000000_create_game_tables.sql the same way, once.
+--
 -- How to use it: in the Supabase dashboard, open SQL Editor, paste this whole
 -- file into a new query and click Run. The first row of the result should say
 -- PASS, ALL CHECKS.
 --
--- It saves test data, tries to break the rules, and tries to read and write the
+-- It saves test data, tries to break the main rules, and tries to read and write the
 -- tables as the browser would. Then it undoes all of it. The only trace is that
 -- the automatic ID numbers skip ahead a little.
 
@@ -14,6 +17,7 @@ declare
   tables text[] := '{questions,accepted_answers,aliases,plays,submissions,verdicts}';
   missing text;
   unlocked text;
+  server_lacks text;
   role_name text;
   table_name text;
   action text;
@@ -36,6 +40,14 @@ begin
     results := results || jsonb_build_array(jsonb_build_object('ok', unlocked is null,
       'check', 'Row level security is on for all six tables',
       'details', coalesce('Off for: ' || unlocked, '')));
+
+    select string_agg(privilege || ' on ' || t, ', ') into server_lacks
+    from unnest(tables) t, unnest('{select,insert,update,delete}'::text[]) privilege
+    where not has_table_privilege('service_role', 'public.' || t, privilege);
+    results := results || jsonb_build_array(jsonb_build_object('ok', server_lacks is null,
+      'check', 'The server can use all six tables',
+      'details', coalesce('Not allowed: ' || server_lacks,
+        'Reading, adding, changing and deleting are all allowed')));
 
     -- Everything in this inner block is undone when it ends in an error,
     -- which the last line makes sure it does.

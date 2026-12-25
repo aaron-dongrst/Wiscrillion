@@ -58,17 +58,19 @@ describe("the check Aaron runs in Supabase", { timeout: 60_000 }, () => {
     ["grant select on aliases to anon", "The browser (anon) is refused: aliases"],
     ["grant update on plays to authenticated", "The browser (authenticated) is refused: plays"],
     ["alter table verdicts disable row level security", "Row level security is on for all six tables"],
-    ["revoke insert on plays from service_role", "Test data saves"],
+    ["revoke insert on plays from service_role", "The server can use all six tables", "Test data saves"],
+    ["revoke update on plays from service_role", "The server can use all six tables"],
+    ["revoke delete on verdicts from service_role", "The server can use all six tables"],
     ["drop index only_one_in_a_krillion_per_question", "At most one One in a Krillion per question"],
     [
       "alter table plays drop constraint one_play_per_player_per_date",
       "One play per ID per date",
     ],
-  ])("catches: %s", async (damage, expected) => {
+  ])("catches: %s", async (damage, ...expected) => {
     db = await migratedSupabase({ autoGrant: false });
     await db.exec(damage);
     const rows = await check();
     expect(rows[0].result).toBe("FAIL");
-    expect(failures(rows).map((row) => row.check)).toEqual([expected]);
+    expect(failures(rows).map((row) => row.check)).toEqual(expected);
   });
 });
