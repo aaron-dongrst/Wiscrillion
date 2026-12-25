@@ -19,7 +19,7 @@ Items marked *proposed* in this spec were not settled in the design doc. They ar
 ## Game rules
 
 - **Daily dive:** seven questions, with 25 seconds each. A new dive opens at midnight Madison time (*proposed*).
-- **Answers:** one answer per question (*proposed*). A wrong, blank or late answer scores 0.
+- **Answers:** players can try as many times as they want until time runs out. The first accepted answer is locked in, whatever its rarity. A question with no accepted answer scores 0.
 - **One play a day:** an anonymous ID in a browser cookie remembers the player. Clearing cookies allows a replay, which is acceptable without accounts.
 - **Score:** points add up to a maximum of 700. Each point is 10 metres, so a perfect dive reaches 7,000 metres.
 - **Results:** each answer’s tier and points, the total depth, and text to copy and share that gives away no answers.
@@ -64,7 +64,7 @@ Six Supabase tables, matching the records in the design doc.
 | accepted\_answers | question, standard name, rating 1–4, rated by Aaron or AI, One in a Krillion flag, source link | At most one One in a Krillion per question |
 | aliases | accepted answer, other spelling or nickname | No repeats within a question |
 | plays | anonymous ID, date, current question, when it started, score | One play per ID per date |
-| submissions | play, question, typed text, matched answer, points, status | One per question in a play |
+| submissions | play, question, typed text, matched answer, points, status | Any number per question in a play, but only one accepted |
 | verdicts | question, cleaned-up text, valid or not, matched answer, reviewed or not | One per text and question |
 
 Only the server can read or write these tables. The browser never connects to the database directly.
@@ -76,10 +76,10 @@ The Next.js server on Vercel owns the questions, timer, judging and scores.
 | Action | What it does |
 | --- | --- |
 | Start the dive | Creates or resumes today’s play and sends the first question |
-| Submit an answer | Checks the time, runs the judging steps, and sends the next question |
+| Submit an answer | Checks the time and runs the judging steps. Locks in the first accepted answer, and sends the next question once an answer is accepted or time runs out |
 | Get results | Returns tiers, points and total depth, including any answer still being judged |
 
-- **Speed targets (*proposed*):** under 0.3 seconds for matched answers, and under 2 seconds for most model calls. The player moves on while a model call runs.
+- **Speed targets (*proposed*):** under 0.3 seconds for matched answers, and under 2 seconds for most model calls. The player can keep trying while a model call runs, and moves on when time runs out. Once one answer is accepted, any others still being judged are ignored.
 - **If the model fails:** retry once, then show the answer as pending and judge it later. Never mark it wrong because of an outage.
 - **Timer:** the server records when each question starts and allows a small margin for slow connections.
 - **Protection:** answers are capped at 80 characters (*proposed*), requests are limited per player, and the Claude account has a monthly spending limit.
