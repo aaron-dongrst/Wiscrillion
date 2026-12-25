@@ -11,7 +11,9 @@ create table public.questions (
     constraint position_is_1_to_7 check (position between 1 and 7),
   status text not null default 'draft'
     constraint status_is_draft_or_approved check (status in ('draft', 'approved')),
-  constraint one_question_per_date_and_position unique (run_date, position)
+  constraint one_question_per_date_and_position unique (run_date, position),
+  -- Lets plays and submissions check that a question is from their dive.
+  unique (id, run_date)
 );
 
 create table public.accepted_answers (
@@ -68,3 +70,61 @@ create table public.verdicts (
     foreign key (accepted_answer_id, question_id)
     references public.accepted_answers (id, question_id)
 );
+
+create table public.plays (
+  id bigint generated always as identity primary key,
+  anonymous_id text not null
+    constraint anonymous_id_is_not_blank check (btrim(anonymous_id) <> ''),
+  -- The Madison date of the dive. No default, because the database's clock runs on UTC.
+  play_date date not null,
+  -- Empty once the dive is finished.
+  current_question_id bigint,
+  question_started_at timestamptz,
+  score smallint not null default 0
+    constraint score_is_0_to_700 check (score between 0 and 700),
+  constraint one_play_per_player_per_date unique (anonymous_id, play_date),
+  constraint current_question_has_a_start_time
+    check (current_question_id is null or question_started_at is not null),
+  constraint current_question_is_from_this_dive
+    foreign key (current_question_id, play_date)
+    references public.questions (id, run_date),
+  -- Lets submissions check that they share a date with their play.
+  unique (id, play_date)
+);
+
+create table public.submissions (
+  id bigint generated always as identity primary key,
+  play_id bigint not null,
+  question_id bigint not null,
+  -- Repeated from the play, so a question from another day's dive can't be linked.
+  play_date date not null,
+  typed_text text not null,
+  accepted_answer_id bigint,
+  -- The points when the answer was accepted. Later corrections don't change them.
+  points smallint not null default 0,
+  -- pending: still to be judged. ignored: another answer was accepted first.
+  status text not null
+    constraint status_is_known
+    check (status in ('accepted', 'rejected', 'pending', 'ignored')),
+  constraint accepted_means_matched check (
+    case status
+      when 'accepted' then accepted_answer_id is not null
+      when 'rejected' then accepted_answer_id is null
+      when 'pending' then accepted_answer_id is null
+      else true
+    end
+  ),
+  constraint points_match_a_tier check (
+    case status when 'accepted' then points in (10, 30, 60, 85, 100) else points = 0 end
+  ),
+  constraint submission_and_play_share_a_date
+    foreign key (play_id, play_date) references public.plays (id, play_date),
+  constraint submission_and_question_share_a_date
+    foreign key (question_id, play_date) references public.questions (id, run_date),
+  constraint submission_and_answer_share_a_question
+    foreign key (accepted_answer_id, question_id)
+    references public.accepted_answers (id, question_id)
+);
+create unique index only_one_accepted_answer_per_question
+  on public.submissions (play_id, question_id) where status = 'accepted';
+create index submissions_by_play on public.submissions (play_id, question_id);
