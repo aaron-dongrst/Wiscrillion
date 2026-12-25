@@ -1,6 +1,6 @@
 # Wiscrillion design doc
 
-Dec 23, 2026 · @Yue Dong
+Dec 23, 2026 · 
 
 Wiscrillion is a University of Wisconsin–Madison version of Krillion, the daily trivia game that rewards rare correct answers. Goals, scope and technical choices are open until Aaron fills them in.
 
